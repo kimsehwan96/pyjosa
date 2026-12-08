@@ -6,8 +6,8 @@ pyjosa는 Python에서 한국어 단어 뒤에 붙을 조사를 골라줍니다.
 from pyjosa import attach, get_josa
 
 get_josa("철수", "은")  # "는"
-attach("산", "으로")    # "산으로"
-attach("물", "으로")    # "물로"
+attach("산", "으로")  # "산으로"
+attach("물", "으로")  # "물로"
 ```
 
 - [설치](1_설치/)

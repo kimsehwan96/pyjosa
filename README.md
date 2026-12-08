@@ -20,12 +20,12 @@ python -m pip install -U pyjosa
 ```python
 from pyjosa import attach, get_josa
 
-get_josa("철수", "은")   # "는"
-attach("닭", "를")       # "닭을"
-attach("산", "로")       # "산으로"
-attach("물", "으로")     # "물로"
-attach("세환", "가")     # "세환이"
-attach("세환", "이가")   # "세환이가"
+get_josa("철수", "은")  # "는"
+attach("닭", "를")  # "닭을"
+attach("산", "로")  # "산으로"
+attach("물", "으로")  # "물로"
+attach("세환", "가")  # "세환이"
+attach("세환", "이가")  # "세환이가"
 ```
 
 `get_josa()`는 조사만 반환하고 `attach()`는 원래 문자열 끝에 조사를 붙입니다. 마지막 음절이 모음이나 ㄹ 받침으로 끝나면 `으로/로` 중 `로`를 고릅니다.

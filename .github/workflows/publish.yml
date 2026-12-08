@@ -2,29 +2,96 @@ name: Publish to PyPI
 
 on:
   push:
-    tags: ['v*']
+    tags:
+      - "v*.*.*"
 
 permissions:
   contents: read
 
 jobs:
-  publish:
+  build:
     if: ${{ !github.event.deleted }}
+    name: Build sdist + wheel
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
-          python-version: '3.15'
-      - name: Build wheel and sdist
+          python-version: "3.14"
+
+      - name: Install build tools
+        run: python -m pip install build "twine>=6.1"
+
+      - name: Build and check distributions
         run: |
-          python -m pip install build
           python -m build
-      - name: Publish to PyPI
-        uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
+          python -m twine check --strict dist/*
+
+      - name: Smoke test wheel
+        run: |
+          python -m pip install --no-deps dist/*.whl
+          python -I - <<'PY'
+          import os
+          from importlib.metadata import version
+          from importlib.resources import files
+
+          from pyjosa import attach
+
+          tag = os.environ["GITHUB_REF_NAME"]
+          wheel_version = version("pyjosa")
+          if tag != f"v{wheel_version}":
+              raise SystemExit(f"Release tag {tag!r} does not match wheel version {wheel_version!r}")
+          assert files("pyjosa").joinpath("py.typed").is_file()
+          assert attach("물", "으로") == "물로"
+          PY
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          user: __token__
-          password: ${{ secrets.PYPI_API_TOKEN }}
+          name: dist
+          path: dist/
+          if-no-files-found: error
+
+  publish-pypi:
+    name: Publish to PyPI
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment:
+      name: pypi
+      url: https://pypi.org/project/pyjosa/
+    permissions:
+      # OIDC trusted publisher: PyPI 측에서 publisher를 등록해두면
+      # API 토큰 secret 없이 발행할 수 있다.
+      # https://docs.pypi.org/trusted-publishers/
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: dist
+          path: dist/
+
+      - name: Publish
+        uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
+
+  github-release:
+    name: Attach artifacts to GitHub Release
+    needs: publish-pypi
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: dist
+          path: dist/
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3.0.5
+        with:
+          files: dist/*
+          generate_release_notes: true

@@ -1,62 +1,19 @@
 # 지원되는 조사
 
-1. 을 / 를
-2. 은 / 는
-3. 이 / 가
-4. 과 / 와
-5. 이나 / 나
-6. 으로 / 로
-7. 아 / 야
-8. 이랑 / 랑
-9. 이며 / 며
-10. 이다 / 다
-11. 이가 / 가
+| 조사 쌍 | 전달할 수 있는 키 |
+| --- | --- |
+| 을/를 | `"을"`, `"를"` |
+| 은/는 | `"은"`, `"는"` |
+| 이/가 | `"이"`, `"가"` |
+| 과/와 | `"과"`, `"와"` |
+| 이나/나 | `"이나"`, `"나"` |
+| 으로/로 | `"으로"`, `"로"` |
+| 아/야 | `"아"`, `"야"` |
+| 이랑/랑 | `"이랑"`, `"랑"` |
+| 이며/며 | `"이며"`, `"며"` |
+| 이다/다 | `"이다"`, `"다"` |
+| 이가/가 | `"이가"` |
 
-## 각 케이스별 사용 방법
+`"으로"`와 `"로"`는 모음이나 ㄹ 받침 뒤에서 `로`를 고릅니다. 예를 들어 `바다로`, `길로`, `산으로`가 됩니다.
 
-word는 조사를 붙이고자 하는 문자열입니다. 
-
-예시 :
-
-```python3
-from pyjosa.josa import Josa
-
-word = '예나'
-
-print(Josa.get_josa(word, '이가')) # 가
-```
-
-### 을/를
-   - `Josa.get_josa(word, '을')`
-   - `Josa.get_josa(word, '를')`
-### 은/는
-   - `Josa.get_josa(word, '은')`
-   - `Josa.get_josa(word, '는')`
-### 이/가
-   - `Josa.get_josa(word, '이')`
-   - `Josa.get_josa(word, '가')`
-### 과/와
-   - `Josa.get_josa(word, '과')`
-   - `Josa.get_josa(word, '와')`
-### 이나/나
-   - `Josa.get_josa(word, '이나')`
-   - `Josa.get_josa(word, '나')`
-### 으로/로
-   - `Josa.get_josa(word, '으로')`
-   - `Josa.get_josa(word, '로')`
-### 아/야
-   - `Josa.get_josa(word, '아')`
-   - `Josa.get_josa(word, '야')`
-### 이랑/랑
-   - `Josa.get_josa(word, '이랑')`
-   - `Josa.get_josa(word, '랑')`
-### 이며/며
-   - `Josa.get_josa(word, '이며')`
-   - `Josa.get_josa(word, '며')`
-### 이다/다
-   - `Josa.get_josa(word, '이다')`
-   - `Josa.get_josa(word, '다')`
-### 이가/가
-   - `Josa.get_josa(word, '이가')`
-
-    
+이름 뒤의 `이가/가`는 `"이가"`로 지정합니다. `attach("세환", "이가")`는 `"세환이가"`, `attach("예나", "이가")`는 `"예나가"`입니다. `"가"`를 키로 전달하면 `이/가`를 고릅니다.

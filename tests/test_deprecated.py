@@ -29,6 +29,14 @@ class TestJosaClassAlias:
         with pytest.warns(DeprecationWarning):
             assert Josa.get_full_string("서울", "로") == "서울으로"
 
+    @pytest.mark.parametrize("key", ["(으)로", "으로부터", "(이)야"])
+    def test_new_keys_are_only_available_in_function_api(self, key: str) -> None:
+        from pyjosa import JosaTypeException
+        from pyjosa.josa import Josa
+
+        with pytest.warns(DeprecationWarning), pytest.raises(JosaTypeException):
+            Josa.get_josa("서울", key)
+
     def test_subclass_can_override_get_josa(self) -> None:
         from pyjosa.josa import Josa
 

@@ -1,48 +1,70 @@
-"""한글 조사 자동 선택.
-
-종성에 따라 11가지 조사 쌍에서 알맞은 형태를 고른다.
-
-특수 케이스:
-    * ``으로/로``: 종성이 'ㄹ'인 경우는 '로'를 사용한다 (예: 물로, 길로).
-    * ``이가``: 사람 이름 뒤에 붙는 구어체 조사. 종성이 있으면 '이가',
-      없으면 '가' (예: 세환이가 / 예나가).
-"""
+"""받침에 따라 지정한 조사 쌍에서 알맞은 형태를 고른다."""
 
 from __future__ import annotations
 
 import warnings
+from collections.abc import Iterable
+from typing import NamedTuple
 
 from pyjosa.exceptions import JosaInstantiationException as JosaInstantiationException
 from pyjosa.exceptions import JosaTypeException
-from pyjosa.jongsung import _RIEUL_JONGSUNG_INDEX, jongsung_index
+from pyjosa.jongsung import _JONGSUNG_CYCLE, _RIEUL_JONGSUNG_INDEX, jongsung_index
 
-_JOSA_TABLE: dict[str, tuple[str, str]] = {
-    "을": ("을", "를"),
-    "를": ("을", "를"),
-    "은": ("은", "는"),
-    "는": ("은", "는"),
-    "이": ("이", "가"),
-    "가": ("이", "가"),
-    "과": ("과", "와"),
-    "와": ("과", "와"),
-    "이나": ("이나", "나"),
-    "나": ("이나", "나"),
-    "으로": ("으로", "로"),
-    "로": ("으로", "로"),
-    "아": ("아", "야"),
-    "야": ("아", "야"),
-    "이랑": ("이랑", "랑"),
-    "랑": ("이랑", "랑"),
-    "이며": ("이며", "며"),
-    "며": ("이며", "며"),
-    "이다": ("이다", "다"),
-    "다": ("이다", "다"),
-    "이가": ("이가", "가"),
+
+class _JosaRule(NamedTuple):
+    without_jongsung: str
+    with_jongsung: str
+    aliases: tuple[str, ...]
+    with_rieul: str | None = None
+
+
+_V1_JOSA_RULES = {
+    "을/를": _JosaRule("를", "을", ("을", "를")),
+    "은/는": _JosaRule("는", "은", ("은", "는")),
+    "(이)가": _JosaRule("가", "이", ("이", "가")),
+    "과/와": _JosaRule("와", "과", ("과", "와")),
+    "(이)나": _JosaRule("나", "이나", ("이나", "나")),
+    "(으)로": _JosaRule("로", "으로", ("으로", "로"), with_rieul="로"),
+    "(아)야": _JosaRule("야", "아", ("아", "야")),
+    "(이)랑": _JosaRule("랑", "이랑", ("이랑", "랑")),
+    "(이)며": _JosaRule("며", "이며", ("이며", "며")),
+    "(이)다": _JosaRule("다", "이다", ("이다", "다")),
+    "이가/가": _JosaRule("가", "이가", ("이가",)),
 }
 
-SUPPORTED_JOSA: frozenset[str] = frozenset(_JOSA_TABLE)
+_ADDITIONAL_JOSA_RULES = {
+    "(으)로서": _JosaRule("로서", "으로서", ("으로서", "로서"), with_rieul="로서"),
+    "(으)로써": _JosaRule("로써", "으로써", ("으로써", "로써"), with_rieul="로써"),
+    "(으)로부터": _JosaRule("로부터", "으로부터", ("으로부터", "로부터"), with_rieul="로부터"),
+    "(이)야": _JosaRule("야", "이야", ("이야",)),
+    "(이)라도": _JosaRule("라도", "이라도", ("이라도", "라도")),
+    "(이)란": _JosaRule("란", "이란", ("이란", "란")),
+}
 
-_RIEUL_EXCEPTION_KEYS: frozenset[str] = frozenset({"으로", "로"})
+
+def _compile_josa_table(
+    rules: Iterable[tuple[str, _JosaRule]], *, legacy: bool = False
+) -> dict[str, tuple[str, ...]]:
+    """조사 키마다 종성 인덱스로 바로 조회할 수 있는 결과를 준비한다."""
+    table: dict[str, tuple[str, ...]] = {}
+    for key, rule in rules:
+        forms = [rule.with_jongsung] * _JONGSUNG_CYCLE
+        forms[0] = rule.without_jongsung
+        if not legacy and rule.with_rieul is not None:
+            forms[_RIEUL_JONGSUNG_INDEX] = rule.with_rieul
+
+        outputs = tuple(forms)
+        keys = rule.aliases if legacy else (key, *rule.aliases)
+        for alias in keys:
+            if alias in table:
+                raise ValueError(f"조사 키가 중복되었습니다: {alias!r}")
+            table[alias] = outputs
+    return table
+
+
+_JOSA_TABLE = _compile_josa_table((*_V1_JOSA_RULES.items(), *_ADDITIONAL_JOSA_RULES.items()))
+_LEGACY_JOSA_TABLE = _compile_josa_table(_V1_JOSA_RULES.items(), legacy=True)
+SUPPORTED_JOSA: frozenset[str] = frozenset(_JOSA_TABLE)
 
 _V2_HINT = (
     "v2부터 함수형 API를 사용하세요: "
@@ -55,28 +77,22 @@ def get_josa(word: str, josa: str) -> str:
     """`word` 뒤에 붙을 조사를 반환한다.
 
     :param word: 한글 음절로 끝나는 문자열.
-    :param josa: 조사 키. "이"와 "가"는 이/가, "이가"는 이름 뒤의 이가/가를 고른다.
+    :param josa: "(으)로"처럼 조사 쌍을 지정하는 키 또는 "으로"처럼 지원하는 별칭.
     :raises NotHangulException: ``word``가 한글 음절로 끝나지 않을 때.
     :raises JosaTypeException: ``josa``가 지원되지 않을 때.
     :raises TypeError: 인자가 문자열이 아닐 때.
     """
-    return _get_josa(word, josa, apply_rieul_rule=True)
+    return _get_josa(word, josa, _JOSA_TABLE)
 
 
-def _get_josa(word: str, josa: str, *, apply_rieul_rule: bool) -> str:
+def _get_josa(word: str, josa: str, table: dict[str, tuple[str, ...]]) -> str:
     if not isinstance(josa, str):
         raise TypeError("josa는 문자열이어야 합니다.")
-    pair = _JOSA_TABLE.get(josa)
-    if pair is None:
+    forms = table.get(josa)
+    if forms is None:
         raise JosaTypeException(josa)
 
-    with_jongsung, without_jongsung = pair
-
-    jong = jongsung_index(word)
-    if apply_rieul_rule and jong == _RIEUL_JONGSUNG_INDEX and josa in _RIEUL_EXCEPTION_KEYS:
-        return without_jongsung  # 물로, 길로
-
-    return with_jongsung if jong else without_jongsung
+    return forms[jongsung_index(word)]
 
 
 def attach(word: str, josa: str) -> str:
@@ -93,11 +109,11 @@ class Josa:
     @staticmethod
     def get_josa(string: str, josa: str) -> str:
         warnings.warn(_V2_HINT, DeprecationWarning, stacklevel=2)
-        return _get_josa(string, josa, apply_rieul_rule=False)
+        return _get_josa(string, josa, _LEGACY_JOSA_TABLE)
 
     @classmethod
     def get_full_string(cls, string: str, josa: str) -> str:
         warnings.warn(_V2_HINT, DeprecationWarning, stacklevel=2)
         if cls is Josa:
-            return string + _get_josa(string, josa, apply_rieul_rule=False)
+            return string + _get_josa(string, josa, _LEGACY_JOSA_TABLE)
         return string + cls.get_josa(string, josa)

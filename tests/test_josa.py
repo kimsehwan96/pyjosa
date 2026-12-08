@@ -8,63 +8,58 @@ import pytest
 
 from pyjosa import SUPPORTED_JOSA, JosaTypeException, NotHangulException, attach, get_josa
 
-# (단어, 종성유무 라벨) - 모든 11개 조사에 적용할 공통 단어 풀
-WORDS_WITH_JONGSUNG = ["민준", "산", "닭", "동생"]  # 모두 마지막 글자에 종성 있음
-WORDS_WITHOUT_JONGSUNG = ["예나", "오리", "포도", "우주"]  # 모두 마지막 글자에 종성 없음
+# 조사 키별 기대 형태. 순서는 받침 없음, ㄹ 받침, 그 외 받침이다.
+JOSA_EXPECTATIONS = [
+    (("을/를", "을", "를"), ("를", "을", "을")),
+    (("은/는", "은", "는"), ("는", "은", "은")),
+    (("(이)가", "이", "가"), ("가", "이", "이")),
+    (("과/와", "과", "와"), ("와", "과", "과")),
+    (("(이)나", "이나", "나"), ("나", "이나", "이나")),
+    (("(으)로", "으로", "로"), ("로", "로", "으로")),
+    (("(아)야", "아", "야"), ("야", "아", "아")),
+    (("(이)랑", "이랑", "랑"), ("랑", "이랑", "이랑")),
+    (("(이)며", "이며", "며"), ("며", "이며", "이며")),
+    (("(이)다", "이다", "다"), ("다", "이다", "이다")),
+    (("이가/가", "이가"), ("가", "이가", "이가")),
+    (("(으)로서", "으로서", "로서"), ("로서", "로서", "으로서")),
+    (("(으)로써", "으로써", "로써"), ("로써", "로써", "으로써")),
+    (("(으)로부터", "으로부터", "로부터"), ("로부터", "로부터", "으로부터")),
+    (("(이)야", "이야"), ("야", "이야", "이야")),
+    (("(이)라도", "이라도", "라도"), ("라도", "이라도", "이라도")),
+    (("(이)란", "이란", "란"), ("란", "이란", "이란")),
+]
 
 
-class TestGetJosaPairs:
-    """11쌍의 조사가 종성에 따라 올바르게 선택되는지 검증."""
-
-    @pytest.mark.parametrize(
-        "input_key, expected_with, expected_without",
-        [
-            ("을", "을", "를"),
-            ("를", "을", "를"),
-            ("은", "은", "는"),
-            ("는", "은", "는"),
-            ("이", "이", "가"),
-            ("가", "이", "가"),
-            ("과", "과", "와"),
-            ("와", "과", "와"),
-            ("이나", "이나", "나"),
-            ("나", "이나", "나"),
-            ("아", "아", "야"),
-            ("야", "아", "야"),
-            ("이랑", "이랑", "랑"),
-            ("랑", "이랑", "랑"),
-            ("이며", "이며", "며"),
-            ("며", "이며", "며"),
-            ("이다", "이다", "다"),
-            ("다", "이다", "다"),
-        ],
-    )
-    def test_pair_selection(
-        self, input_key: str, expected_with: str, expected_without: str
-    ) -> None:
-        for w in WORDS_WITH_JONGSUNG:
-            assert get_josa(w, input_key) == expected_with, f"{w}+{input_key}"
-        for w in WORDS_WITHOUT_JONGSUNG:
-            assert get_josa(w, input_key) == expected_without, f"{w}+{input_key}"
+@pytest.fixture(scope="module")
+def syllable_endings() -> list[tuple[str, str, int]]:
+    endings = []
+    for codepoint in range(0xAC00, 0xD7A4):
+        syllable = chr(codepoint)
+        decomposed = normalize("NFD", syllable)
+        # 구현의 종성 인덱스 대신 유니코드 분해 결과로 기대 형태를 고른다.
+        if len(decomposed) == 2:
+            ending = 0
+        elif decomposed.endswith("ᆯ"):
+            ending = 1
+        else:
+            ending = 2
+        endings.append((syllable, decomposed, ending))
+    return endings
 
 
-class TestRieulException:
-    """으로/로: 종성이 'ㄹ'이면 '로' (예: 물로, 길로)."""
-
-    @pytest.mark.parametrize("input_key", ["으로", "로"])
-    @pytest.mark.parametrize("word", ["물", "길", "달", "별"])
-    def test_rieul_jongsung_yields_ro(self, word: str, input_key: str) -> None:
-        assert get_josa(word, input_key) == "로"
-
-    @pytest.mark.parametrize("input_key", ["으로", "로"])
-    @pytest.mark.parametrize("word", ["산", "곰", "닭"])
-    def test_non_rieul_jongsung_yields_euro(self, word: str, input_key: str) -> None:
-        assert get_josa(word, input_key) == "으로"
-
-    @pytest.mark.parametrize("input_key", ["으로", "로"])
-    @pytest.mark.parametrize("word", ["예나", "오리", "포도"])
-    def test_no_jongsung_yields_ro(self, word: str, input_key: str) -> None:
-        assert get_josa(word, input_key) == "로"
+@pytest.mark.parametrize(
+    "keys, expected_forms", JOSA_EXPECTATIONS, ids=[keys[0] for keys, _ in JOSA_EXPECTATIONS]
+)
+def test_every_key_with_every_hangul_syllable(
+    keys: tuple[str, ...],
+    expected_forms: tuple[str, ...],
+    syllable_endings: list[tuple[str, str, int]],
+) -> None:
+    for syllable, decomposed, ending in syllable_endings:
+        expected = expected_forms[ending]
+        for key in keys:
+            assert get_josa(syllable, key) == expected, (syllable, key)
+            assert get_josa(decomposed, key) == expected, (decomposed, key)
 
 
 class TestIgaSpecial:
@@ -92,6 +87,12 @@ class TestAttach:
             ("물", "나", "물이나"),
             ("예나", "이가", "예나가"),
             ("세환", "이가", "세환이가"),
+            ("길동", "(아)야", "길동아"),
+            ("길동", "(이)야", "길동이야"),
+            ("서울", "(으)로부터", "서울로부터"),
+            ("학생", "(으)로서", "학생으로서"),
+            ("연필", "(으)로써", "연필로써"),
+            ("여덟", "(으)로", "여덟으로"),  # ㄼ은 겹받침
         ],
     )
     def test_attaches_correct_josa(self, word: str, josa: str, expected: str) -> None:
@@ -99,7 +100,13 @@ class TestAttach:
 
     @pytest.mark.parametrize(
         "word, key, expected_josa",
-        [("철수", "은", "는"), ("물", "으로", "로"), ("닭", "로", "으로")],
+        [
+            ("철수", "은", "는"),
+            ("물", "으로", "로"),
+            ("닭", "로", "으로"),
+            ("서울", "(으)로부터", "로부터"),
+            ("여덟", "(으)로", "으로"),
+        ],
     )
     def test_preserves_decomposed_input(self, word: str, key: str, expected_josa: str) -> None:
         decomposed = normalize("NFD", word)
@@ -136,10 +143,17 @@ class TestErrors:
         assert get_josa("세환", "이가") == "이가"
 
 
-class TestSupportedJosa:
-    def test_contains_all_eleven_pairs(self) -> None:
-        # 단일 조사 11종 * 2(쌍의 양쪽) - 1('이가'는 단방향) = 21
-        assert len(SUPPORTED_JOSA) == 21
+def test_supported_keys_are_all_covered() -> None:
+    expected = {key for keys, _ in JOSA_EXPECTATIONS for key in keys}
+    assert expected == SUPPORTED_JOSA
 
-    def test_includes_iga(self) -> None:
-        assert "이가" in SUPPORTED_JOSA
+
+def test_rule_table_rejects_an_ambiguous_alias() -> None:
+    from pyjosa.josa import _compile_josa_table, _JosaRule
+
+    rules = (
+        ("(아)야", _JosaRule("야", "아", ("야",))),
+        ("(이)야", _JosaRule("야", "이야", ("야",))),
+    )
+    with pytest.raises(ValueError, match="야"):
+        _compile_josa_table(rules)

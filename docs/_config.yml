@@ -1,16 +1,10 @@
 title: Pyjosa
 lang: ko
 description: 한국어 조사처리 파이썬 모듈 pyjosa
+url: https://kimsehwan96.github.io
+baseurl: /pyjosa
 
-## local method ##
-# theme: jekyll-rtd-theme
-# debug:
-#   compress: false
-#   dist: true
-#   shortcodes: true
-
-## remote method ##
-remote_theme: rundocs/jekyll-rtd-theme
+theme: jekyll-theme-minimal
 
 readme_index:
   with_frontmatter: true

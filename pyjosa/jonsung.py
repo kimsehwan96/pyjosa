@@ -42,3 +42,14 @@ class Jongsung:
         if (ord(last_char) - cls._START_HANGLE) % cls._J_IDX > 0:
             return True
         return False
+
+
+# Module-level functions were part of the 1.0.0 API.
+def is_hangle(string: str) -> bool:
+    """문자열의 마지막 글자가 한글인지 확인합니다."""
+    return Jongsung.is_hangle(string)
+
+
+def has_jongsung(string: str) -> bool:
+    """문자열의 마지막 글자에 종성이 있는지 확인합니다."""
+    return Jongsung.has_jongsung(string)

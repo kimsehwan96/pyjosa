@@ -25,5 +25,9 @@ class HangleTestCase(unittest.TestCase):
         for v in self.not_kor:
             self.assertFalse(is_hangle(v))
 
+    def test_has_jongsung_is_available_as_a_module_function(self):
+        self.assertTrue(has_jongsung(string='한글'))
+        self.assertFalse(has_jongsung(string='사과'))
+
 if __name__ == '__main__':
     unittest.main()

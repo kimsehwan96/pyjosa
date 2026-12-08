@@ -1,11 +1,9 @@
+from pyjosa.exceptions import JosaInstantiationException as JosaInstantiationException
+from pyjosa.exceptions import JosaTypeException
 from pyjosa.jonsung import Jongsung
-from pyjosa.exceptions import JosaTypeException, JosaInstantiationException
+
 
 class Josa:
-    # we will not instantiate this class because it's not really needed.
-    def __init__(self):
-        raise JosaInstantiationException
-
     @staticmethod
     def get_josa(string: str, josa: str) -> str:
         """

@@ -1,55 +1,43 @@
-# -*- coding: utf-8 -*-
-import re
-from pyjosa.exceptions import NotHangleException, JongsungInstantiationException
-from pyjosa import START_HANGLE, J_INDEX
+"""v1.x 호환 stub. 새 모듈은 :mod:`pyjosa.jongsung` (오타 정정).
+
+v3에서 이 모듈은 제거된다.
+"""
+
+from __future__ import annotations
+
+import warnings
+
+from pyjosa.exceptions import JongsungInstantiationException
+from pyjosa.jongsung import has_jongsung as _has_jongsung
+from pyjosa.jongsung import is_hangul as _is_hangul
+
+_V2_HINT = (
+    "`pyjosa.jonsung`은 오타입니다. `pyjosa.jongsung`을 사용하세요. 이 stub은 v3에서 제거됩니다."
+)
+
+
+def is_hangle(string: str) -> bool:
+    warnings.warn(_V2_HINT, DeprecationWarning, stacklevel=2)
+    return _is_hangul(string)
+
+
+def has_jongsung(string: str) -> bool:
+    warnings.warn(_V2_HINT, DeprecationWarning, stacklevel=2)
+    return _has_jongsung(string)
 
 
 class Jongsung:
-    """
-    글자가 한글인지 체크 및 종성이 있는지 체크하는 클래스
-    """
-    # Class attribute
-    _START_HANGLE = START_HANGLE # 44032
-    _J_IDX = J_INDEX # 28
+    """Deprecated: :func:`pyjosa.has_jongsung`, :func:`pyjosa.is_hangul`을 사용."""
 
-    # we will not instantiate this class because it's not really needed.
-    def __init__(self):
+    def __init__(self) -> None:
         raise JongsungInstantiationException
 
     @staticmethod
     def is_hangle(string: str) -> bool:
-        """
-        입력받은 문자열의 마지막 글자가 한글인지 체크하는 정적 메서드
-        :param string: 처리하고자 하는 단어(문자열)
-        :return: 마지막 글자가 한글일경우 True, 한글이 아닐경우 False
-        """
-        last_char = string[-1]
-        if re.match('.*[ㄱ-ㅎㅏ-ㅣ가-힣]+.*', last_char) is None:
-            return False
-        return True
+        warnings.warn(_V2_HINT, DeprecationWarning, stacklevel=2)
+        return _is_hangul(string)
 
     @classmethod
     def has_jongsung(cls, string: str) -> bool:
-        """
-        입력받은 문자열의 마지막 글자가 한글인 경우, 해당 글자가 종성이 있는지 없는지 확인하는
-        클래스 메서드
-        :param string: 입력받은 문자열
-        :return: 종성이 있을경우 True
-        """
-        if not cls.is_hangle(string):
-            raise NotHangleException
-        last_char = string[-1]
-        if (ord(last_char) - cls._START_HANGLE) % cls._J_IDX > 0:
-            return True
-        return False
-
-
-# Module-level functions were part of the 1.0.0 API.
-def is_hangle(string: str) -> bool:
-    """문자열의 마지막 글자가 한글인지 확인합니다."""
-    return Jongsung.is_hangle(string)
-
-
-def has_jongsung(string: str) -> bool:
-    """문자열의 마지막 글자에 종성이 있는지 확인합니다."""
-    return Jongsung.has_jongsung(string)
+        warnings.warn(_V2_HINT, DeprecationWarning, stacklevel=2)
+        return _has_jongsung(string)

@@ -1,105 +1,61 @@
-# Pyjosa
+# pyjosa
 
-![PyPI](https://img.shields.io/pypi/v/pyjosa?style=plastic)  ![PyPI - Python Version](https://img.shields.io/pypi/pyversions/pyjosa)
-![GitHub](https://img.shields.io/github/license/kimsehwan96/pyjosa) ![GitHub Workflow Status (branch)](https://img.shields.io/github/workflow/status/kimsehwan96/pyjosa/Publish%20Python%20%F0%9F%90%8D%20distributions%20%F0%9F%93%A6%20to%20PyPI/release) 
+[![PyPI](https://img.shields.io/pypi/v/pyjosa)](https://pypi.org/project/pyjosa/)
+[![CI](https://github.com/kimsehwan96/pyjosa/actions/workflows/ci.yml/badge.svg)](https://github.com/kimsehwan96/pyjosa/actions/workflows/ci.yml)
 
-![PyPI - Downloads](https://img.shields.io/pypi/dm/pyjosa) 
-
-입력받은 한글 문자에 종성이 있을경우, 없을 경우를 구분하여 `을/를`, `이/가`와 같은 조사를 자동으로 반환하거나 붙여주는 패키지
-
-`PyPI`에 배포 하였음. 현재 버전 ![PyPI](https://img.shields.io/pypi/v/pyjosa?style=plastic)
-
-## 공식 도큐먼트
-
-https://kimsehwan96.github.io/pyjosa/
+pyjosa는 한국어 단어의 받침을 보고 `은/는`, `이/가`, `을/를` 같은 조사를 골라주는 파이썬 라이브러리입니다. v2는 Python 3.11 이상을 지원하며 런타임 의존성이 없습니다.
 
 ## 설치
 
-`python3 -m pip install pyjosa -U`
+PyPI에서 최신 배포 버전을 설치합니다.
 
-혹은
+```sh
+python -m pip install -U pyjosa
+```
 
-`pip3 install pyjosa`
+아래 v2 예제를 배포 전에 실행하려면 이 저장소를 내려받아 루트에서 `python -m pip install .`을 실행하세요. PyPI의 [v1.0.3](https://pypi.org/project/pyjosa/1.0.3/)에서는 클래스 API를 사용합니다.
 
 ## 사용법
 
-```python3
-from pyjosa.josa import Josa
+```python
+from pyjosa import attach, get_josa
 
-print(Josa.get_josa("철수", "은")) # 는
-print(Josa.get_josa("오리", "을")) # 를
-print(Josa.get_josa("닭", "는")) # 은
-print(Josa.get_josa("산", "으로")) # 으로
-print(Josa.get_josa("명예", "과")) # 와
-print(Josa.get_josa("물", "나")) # 이나
-# 사람 이름 + 이가/가 를 구분하기 위해서는 조사부분에 '이가'를 입력합니다.
-print(Josa.get_josa("예나", "이가")) # 가
-print(Josa.get_josa("세환", "이가")) # 이가
-
-print(Josa.get_full_string("철수", "은")) # 철수는
-print(Josa.get_full_string("오리", "을")) # 오리를
-print(Josa.get_full_string("닭", "는")) # 닭은
-print(Josa.get_full_string("산", "으로")) # 산으로
-print(Josa.get_full_string("명예", "과")) # 명예와
-print(Josa.get_full_string("물", "나")) # 물이나
-# 사람 이름 + 이가/가 를 구분하기 위해서는 조사부분에 '이가'를 입력합니다.
-print(Josa.get_full_string("예나", "이가")) # 예나가
-print(Josa.get_full_string("세환", "이가")) # 세환이가
-
-```
-## 지원되는 조사 목록
-
-https://kimsehwan96.github.io/pyjosa/3_%EC%A7%80%EC%9B%90%EB%90%98%EB%8A%94_%EC%A1%B0%EC%82%AC/
-
-1. 을 / 를
-2. 은 / 는
-3. 이 / 가
-4. 과 / 와
-5. 이나 / 나
-6. 으로 / 로
-7. 아 / 야
-8. 이랑 / 랑
-9. 이며 / 며
-10. 이다 / 다
-11. 이가 / 가
-
-## Core Concept
-
-주어진 한글 단어의 마지막 글자의 종성 여부를 구분합니다.
-
-종성 여부에 따라서 올바른 조사 문자를 반환하거나, 조사를 붙인 문자열을 반환합니다.
-
-## Release
-
-### v1.0.0
-최초 릴리즈
-
-### v1.0.1
-'이가' 구분 추가
-
-### v1.0.2
-- 아/야
-- 이랑/랑
-- 이며/며
-- 이다/다
-
-4개 조사 추가
-
-## 퍼포먼스
-
-기존에 잘 만들어 두신 조사처리 패키지 : https://github.com/myevan/pyjosa 와의 성능 테스트 결과
-
-```console
-4.704572초 걸렸습니다.  : https://github.com/kimsehwan96/pyjosa
-5.381061초 걸렸습니다.  : https://github.com/myevan/pyjosa
+get_josa("철수", "은")   # "는"
+attach("닭", "를")       # "닭을"
+attach("산", "로")       # "산으로"
+attach("물", "으로")     # "물로"
+attach("세환", "가")     # "세환이"
+attach("세환", "이가")   # "세환이가"
 ```
 
-테스트 코드 : 
+`get_josa()`는 조사만 반환하고 `attach()`는 원래 문자열 끝에 조사를 붙입니다. 마지막 음절이 모음이나 ㄹ 받침으로 끝나면 `으로/로` 중 `로`를 고릅니다.
 
-https://github.com/kimsehwan96/pyjosa/blob/master/performance_test.py
+입력은 한글 음절로 끝나는 문자열이어야 합니다. 유니코드에서 초성·중성·종성이 분리된 음절도 인식하며, `attach()`의 결과에는 입력 문자열이 그대로 들어갑니다. 빈 문자열이나 끝에 공백, 숫자, 문장부호가 붙은 문자열에는 `NotHangulException`이 발생합니다. 지원하지 않는 조사 키에는 `JosaTypeException`, 문자열 이외의 인자에는 `TypeError`가 발생합니다.
 
-## Contribute
+지원하는 조사 쌍은 `을/를`, `은/는`, `이/가`, `과/와`, `이나/나`, `으로/로`, `아/야`, `이랑/랑`, `이며/며`, `이다/다`, `이가/가`입니다. 이름 뒤에 `이가/가`를 붙이려면 `"이가"`를 전달하세요.
 
+## v1에서 v2로 업데이트
 
+| v1 | v2 |
+| --- | --- |
+| `Josa.get_josa(word, key)` | `get_josa(word, key)` |
+| `Josa.get_full_string(word, key)` | `attach(word, key)` |
+| `Jongsung.has_jongsung(word)` | `has_jongsung(word)` |
+| `Jongsung.is_hangle(word)` | `is_hangul(word)` |
+| `pyjosa.exceptions.NotHangleException` | `pyjosa.NotHangulException` |
 
+v2에서도 기존 클래스의 메서드를 호출할 수 있습니다. `Josa.get_full_string("물", "으로")`처럼 기존 클래스에서 받침 ㄹ 뒤에 붙던 `으로`도 유지됩니다. 받침 ㄹ 규칙을 적용하려면 새 API를 사용하세요. 기존 메서드 호출 시 `DeprecationWarning`이 발생하며, 클래스 API는 v3에서 제거할 예정입니다.
 
+[공식 문서](https://kimsehwan96.github.io/pyjosa/) · [변경 사항](https://github.com/kimsehwan96/pyjosa/blob/master/CHANGELOG.md)
+
+## 개발
+
+```sh
+python -m pip install -e ".[dev]"
+python -m pytest
+ruff check .
+ruff format --check .
+mypy
+python -m build
+python -m twine check --strict dist/*
+```

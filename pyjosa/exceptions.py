@@ -45,7 +45,7 @@ class JongsungInstantiationException(PyjosaError):
 
 
 class JosaInstantiationException(PyjosaError):
-    """v1에서처럼 Josa 생성 시 발생한다."""
+    """이 예외의 기존 import 경로를 지원하기 위해 제공한다."""
 
     def __init__(self) -> None:
         super().__init__("조사 클래스는 인스턴스화 할 필요가 없습니다.")

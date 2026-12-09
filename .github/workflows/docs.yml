@@ -28,7 +28,12 @@ jobs:
 
       - name: Verify rendered pages
         run: |
-          for page in index.html 1_설치/index.html 2_예제/index.html 3_지원되는_조사/index.html; do
+          for page in \
+            index.html \
+            1_설치/index.html \
+            2_예제/index.html \
+            3_지원되는_조사/index.html \
+            4_v2_마이그레이션/index.html; do
             if [ ! -s "_site/$page" ]; then
               echo "::error::Missing rendered page _site/$page"
               exit 1

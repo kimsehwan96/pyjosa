@@ -7,13 +7,13 @@ pyjosa는 한국어 단어의 받침을 보고 `은/는`, `이/가`, `을/를` �
 
 ## 설치
 
-PyPI에서 최신 배포 버전을 설치합니다.
+PyPI에 2.0.0이 배포된 뒤에는 Python 3.11 이상에서 다음 명령으로 2.x를 설치합니다.
 
 ```sh
-python -m pip install -U pyjosa
+python -m pip install -U "pyjosa>=2,<3"
 ```
 
-아래 v2 예제를 배포 전에 실행하려면 이 저장소를 내려받아 루트에서 `python -m pip install .`을 실행하세요. PyPI의 [v1.0.3](https://pypi.org/project/pyjosa/1.0.3/)에서는 클래스 API를 사용합니다.
+배포 전에 아래 예제를 실행하려면 이 저장소를 내려받아 루트에서 `python -m pip install .`을 실행하세요. 1.0.3을 설치한 환경에서는 `pyjosa.josa.Josa`를 사용합니다. [1.0.3 사용법](https://github.com/kimsehwan96/pyjosa/blob/v1.0.3/README.md)
 
 ## 사용법
 
@@ -48,15 +48,17 @@ get_josa("3", "은", reading="삼")  # "은"
 
 ## v1에서 v2로 업데이트
 
-| v1 | v2 |
+버전별 설치 방법, 호출 변경 전후 예제, 호환 클래스의 출력과 예외 차이를 확인하세요. [v2 마이그레이션 가이드](https://kimsehwan96.github.io/pyjosa/4_v2_%EB%A7%88%EC%9D%B4%EA%B7%B8%EB%A0%88%EC%9D%B4%EC%85%98/)
+
+| 1.0.3 | 2.0.0 |
 | --- | --- |
-| `Josa.get_josa(word, key)` | `get_josa(word, key)` |
-| `Josa.get_full_string(word, key)` | `attach_josa(word, key)` |
-| `Jongsung.has_jongsung(word)` | `has_jongsung(word)` |
-| `Jongsung.is_hangle(word)` | `is_hangul(word)` |
+| `Josa.get_josa(string="산", josa="은")` | `get_josa(word="산", josa="은")` |
+| `Josa.get_full_string(string="산", josa="은")` | `attach_josa(word="산", josa="은")` |
+| `Jongsung.has_jongsung(string="산")` | `has_jongsung(word="산")` |
+| `Jongsung.is_hangle(string="산")` | `is_hangul(word="산")` |
 | `pyjosa.exceptions.NotHangleException` | `pyjosa.NotHangulException` |
 
-v2에서도 기존 클래스의 메서드를 호출할 수 있습니다. `Josa.get_full_string("물", "으로")`처럼 기존 클래스에서 받침 ㄹ 뒤에 붙던 `으로`도 유지됩니다. 받침 ㄹ 규칙을 적용하려면 새 API를 사용하세요. 기존 메서드 호출 시 `DeprecationWarning`이 발생하며, 클래스 API는 v3에서 제거할 예정입니다.
+v2에서도 기존 `Josa`와 `Jongsung`의 메서드를 호출할 수 있으며 `DeprecationWarning`이 발생합니다. `Josa.get_full_string("물", "으로")`는 `"물으로"`를, `attach_josa("물", "으로")`는 `"물로"`를 반환합니다.
 
 [공식 문서](https://kimsehwan96.github.io/pyjosa/) · [변경 사항](https://github.com/kimsehwan96/pyjosa/blob/master/CHANGELOG.md)
 

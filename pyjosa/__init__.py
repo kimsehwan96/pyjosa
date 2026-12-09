@@ -2,11 +2,12 @@
 
 빠른 시작::
 
-    from pyjosa import attach, get_josa
+    from pyjosa import attach_josa, get_josa
 
-    attach("철수", "은")    # "철수는"
-    attach("세환", "이가")  # "세환이가"
-    get_josa("물", "으로")  # "로"  (ㄹ 종성 예외)
+    attach_josa("철수", "은")    # "철수는"
+    attach_josa("세환", "이가")  # "세환이가"
+    attach_josa("API", "은", reading="에이피아이")  # "API는"
+    get_josa("물", "으로")      # "로"  (ㄹ 종성 예외)
 
 v1.x의 클래스 기반 API(``Josa``, ``Jongsung``)는 같은 모듈 경로에서
 호환을 위해 유지되지만 :class:`DeprecationWarning`을 발생시킨다. v3.0에서 제거 예정.
@@ -31,6 +32,7 @@ from pyjosa.josa import (
     SUPPORTED_JOSA,
     Josa,
     attach,
+    attach_josa,
     get_josa,
 )
 
@@ -46,6 +48,7 @@ __all__ = [
     "PyjosaError",
     "__version__",
     "attach",
+    "attach_josa",
     "get_josa",
     "has_jongsung",
     "has_rieul_jongsung",

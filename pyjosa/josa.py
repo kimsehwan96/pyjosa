@@ -7,7 +7,7 @@ from collections.abc import Iterable
 from typing import NamedTuple
 
 from pyjosa.exceptions import JosaInstantiationException as JosaInstantiationException
-from pyjosa.exceptions import JosaTypeException
+from pyjosa.exceptions import JosaTypeException, NotHangulException
 from pyjosa.jongsung import _JONGSUNG_CYCLE, _RIEUL_JONGSUNG_INDEX, jongsung_index
 
 
@@ -39,6 +39,7 @@ _ADDITIONAL_JOSA_RULES = {
     "(이)야": _JosaRule("야", "이야", ("이야",)),
     "(이)라도": _JosaRule("라도", "이라도", ("이라도", "라도")),
     "(이)란": _JosaRule("란", "이란", ("이란", "란")),
+    "이에요/예요": _JosaRule("예요", "이에요", ("이에요", "예요", "에요", "이에요/에요")),
 }
 
 
@@ -68,43 +69,63 @@ SUPPORTED_JOSA: frozenset[str] = frozenset(_JOSA_TABLE)
 
 _V2_HINT = (
     "v2부터 함수형 API를 사용하세요: "
-    "`from pyjosa import get_josa, attach`. "
+    "`from pyjosa import attach_josa, get_josa`. "
     "Josa 클래스 API는 v3에서 제거됩니다."
 )
 
 
-def get_josa(word: str, josa: str) -> str:
+def get_josa(word: str, josa: str, *, reading: str | None = None) -> str:
     """`word` 뒤에 붙을 조사를 반환한다.
 
-    :param word: 한글 음절로 끝나는 문자열.
+    :param word: 조사를 붙일 문자열. ``reading``이 없으면 한글 음절로 끝나야 한다.
     :param josa: "(으)로"처럼 조사 쌍을 지정하는 키 또는 "으로"처럼 지원하는 별칭.
-    :raises NotHangulException: ``word``가 한글 음절로 끝나지 않을 때.
+    :param reading: 조사 선택에 사용할 발음 표기. 한글 음절로 끝나야 한다.
+    :raises NotHangulException: ``word``가 비었거나 조사 선택에 사용할 문자열이
+        한글 음절로 끝나지 않을 때.
     :raises JosaTypeException: ``josa``가 지원되지 않을 때.
-    :raises TypeError: 인자가 문자열이 아닐 때.
+    :raises TypeError: ``word``나 ``josa``가 문자열이 아니거나 ``reading``이
+        문자열 또는 ``None``이 아닐 때.
     """
-    return _get_josa(word, josa, _JOSA_TABLE)
+    return _get_josa(word, josa, _JOSA_TABLE, reading)
 
 
-def _get_josa(word: str, josa: str, table: dict[str, tuple[str, ...]]) -> str:
+def _get_josa(
+    word: str, josa: str, table: dict[str, tuple[str, ...]], reading: str | None = None
+) -> str:
     if not isinstance(josa, str):
         raise TypeError("josa는 문자열이어야 합니다.")
     forms = table.get(josa)
     if forms is None:
         raise JosaTypeException(josa)
 
+    if reading is not None:
+        if not isinstance(word, str):
+            raise TypeError("word는 문자열이어야 합니다.")
+        if not isinstance(reading, str):
+            raise TypeError("reading은 문자열이어야 합니다.")
+        if not word:
+            raise NotHangulException(word)
+        word = reading
+
     return forms[jongsung_index(word)]
 
 
-def attach(word: str, josa: str) -> str:
-    """`word`를 그대로 두고 끝에 알맞은 조사를 붙여 반환한다."""
-    return word + get_josa(word, josa)
+def attach_josa(word: str, josa: str, *, reading: str | None = None) -> str:
+    """`word` 원문에 알맞은 조사를 붙여 반환한다.
+
+    `reading`을 지정하면 해당 발음 표기로 조사를 고른다.
+    """
+    return word + _get_josa(word, josa, _JOSA_TABLE, reading)
+
+
+attach = attach_josa
 
 
 # --- v1.x 호환 (deprecated, v3에서 제거) ----------------------------------
 
 
 class Josa:
-    """Deprecated: :func:`pyjosa.get_josa`, :func:`pyjosa.attach`를 사용."""
+    """Deprecated: :func:`pyjosa.get_josa`, :func:`pyjosa.attach_josa`를 사용."""
 
     @staticmethod
     def get_josa(string: str, josa: str) -> str:

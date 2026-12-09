@@ -3,7 +3,7 @@ name: Publish to PyPI
 on:
   push:
     tags:
-      - "v*.*.*"
+      - "v2.0.0"
 
 permissions:
   contents: read
@@ -63,11 +63,7 @@ jobs:
     environment:
       name: pypi
       url: https://pypi.org/project/pyjosa/
-    permissions:
-      # OIDC trusted publisher: PyPI 측에서 publisher를 등록해두면
-      # API 토큰 secret 없이 발행할 수 있다.
-      # https://docs.pypi.org/trusted-publishers/
-      id-token: write
+    permissions: {}
     steps:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
@@ -76,6 +72,9 @@ jobs:
 
       - name: Publish
         uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
+        with:
+          password: ${{ secrets.PYPI_API_TOKEN }}
+          attestations: false
 
   github-release:
     name: Attach artifacts to GitHub Release

@@ -2,11 +2,20 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from unicodedata import normalize
 
 import pytest
 
-from pyjosa import SUPPORTED_JOSA, JosaTypeException, NotHangulException, attach, get_josa
+import pyjosa
+from pyjosa import (
+    SUPPORTED_JOSA,
+    JosaTypeException,
+    NotHangulException,
+    attach,
+    attach_josa,
+    get_josa,
+)
 
 # 조사 키별 기대 형태. 순서는 받침 없음, ㄹ 받침, 그 외 받침이다.
 JOSA_EXPECTATIONS = [
@@ -27,6 +36,7 @@ JOSA_EXPECTATIONS = [
     (("(이)야", "이야"), ("야", "이야", "이야")),
     (("(이)라도", "이라도", "라도"), ("라도", "이라도", "이라도")),
     (("(이)란", "이란", "란"), ("란", "이란", "이란")),
+    (("이에요/예요", "이에요", "예요", "에요", "이에요/에요"), ("예요", "이에요", "이에요")),
 ]
 
 
@@ -75,6 +85,13 @@ class TestIgaSpecial:
 
 
 class TestAttach:
+    def test_attachment_names_share_the_same_function(self) -> None:
+        assert attach_josa is attach is pyjosa.josa.attach_josa is pyjosa.josa.attach
+        assert "attach_josa" in pyjosa.__all__
+
+    def test_preserves_the_original_pronoun(self) -> None:
+        assert attach_josa("나", "가") == "나가"
+
     @pytest.mark.parametrize(
         "word, josa, expected",
         [
@@ -93,6 +110,11 @@ class TestAttach:
             ("학생", "(으)로서", "학생으로서"),
             ("연필", "(으)로써", "연필로써"),
             ("여덟", "(으)로", "여덟으로"),  # ㄼ은 겹받침
+            ("학생", "이에요/예요", "학생이에요"),
+            ("길", "예요", "길이에요"),
+            ("고양이", "이에요/에요", "고양이예요"),
+            ("학교", "에요", "학교예요"),
+            ("이것", "이에요", "이것이에요"),
         ],
     )
     def test_attaches_correct_josa(self, word: str, josa: str, expected: str) -> None:
@@ -113,10 +135,70 @@ class TestAttach:
         assert attach(decomposed, key) == decomposed + expected_josa
 
 
+class TestReading:
+    @pytest.mark.parametrize(
+        "word, key, reading, expected",
+        [
+            ("API", "이에요/예요", "에이피아이", "예요"),
+            ("1", "(으)로", "일", "로"),
+            ("3", "(으)로", "삼", "으로"),
+            ("3", "(으)로", "쓰리", "로"),
+            ("산", "은", "바다", "는"),
+        ],
+    )
+    def test_selects_using_the_reading(
+        self, word: str, key: str, reading: str, expected: str
+    ) -> None:
+        assert get_josa(word=word, josa=key, reading=reading) == expected
+        assert attach_josa(word=word, josa=key, reading=reading) == word + expected
+
+    def test_preserves_display_and_recognizes_decomposed_reading(self) -> None:
+        word = normalize("NFD", ' "한글" ')
+        reading = normalize("NFD", "서울")
+        assert attach_josa(word, "(으)로", reading=reading) == word + "로"
+
+    def test_none_uses_the_display_word(self) -> None:
+        assert get_josa("산", "은", reading=None) == "은"
+        with pytest.raises(NotHangulException) as exc:
+            attach_josa("API", "은", reading=None)
+        assert exc.value.word == "API"
+
+    @pytest.mark.parametrize("reading", ["", "API", "바다 "])
+    def test_invalid_reading_raises_even_when_display_ends_in_hangul(self, reading: str) -> None:
+        with pytest.raises(NotHangulException) as exc:
+            get_josa("산", "은", reading=reading)
+        assert exc.value.word == reading
+
+    def test_empty_display_raises_even_with_a_valid_reading(self) -> None:
+        with pytest.raises(NotHangulException) as exc:
+            attach_josa("", "은", reading="바다")
+        assert exc.value.word == ""
+
+    @pytest.mark.parametrize(
+        "word, key, reading, invalid_argument",
+        [
+            (None, "은", "바다", "word"),
+            ("API", 0, "바다", "josa"),
+            ("API", "은", 0, "reading"),
+        ],
+    )
+    def test_rejects_non_string_arguments(
+        self, word: object, key: object, reading: object, invalid_argument: str
+    ) -> None:
+        with pytest.raises(TypeError, match=invalid_argument):
+            attach_josa(word, key, reading=reading)
+
+    @pytest.mark.parametrize("api", [get_josa, attach_josa])
+    def test_reading_is_keyword_only(self, api: Callable[..., str]) -> None:
+        with pytest.raises(TypeError):
+            api("API", "은", "에이피아이")
+
+
 class TestErrors:
-    def test_unknown_josa_raises(self) -> None:
+    @pytest.mark.parametrize("word, reading", [("철수", None), ("", None), ("산", "API")])
+    def test_unknown_josa_is_checked_first(self, word: str, reading: str | None) -> None:
         with pytest.raises(JosaTypeException) as exc:
-            get_josa("철수", "XXX")
+            get_josa(word, "XXX", reading=reading)
         assert exc.value.josa == "XXX"
         assert str(exc.value) == "지원하지 않는 조사입니다: 'XXX'"
 

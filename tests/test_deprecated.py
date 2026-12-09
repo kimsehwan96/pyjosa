@@ -29,7 +29,10 @@ class TestJosaClassAlias:
         with pytest.warns(DeprecationWarning):
             assert Josa.get_full_string("서울", "로") == "서울으로"
 
-    @pytest.mark.parametrize("key", ["(으)로", "으로부터", "(이)야"])
+    @pytest.mark.parametrize(
+        "key",
+        ["(으)로", "으로부터", "(이)야", "이에요/예요", "이에요", "예요", "에요", "이에요/에요"],
+    )
     def test_new_keys_are_only_available_in_function_api(self, key: str) -> None:
         from pyjosa import JosaTypeException
         from pyjosa.josa import Josa

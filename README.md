@@ -18,22 +18,31 @@ python -m pip install -U pyjosa
 ## 사용법
 
 ```python
-from pyjosa import attach, get_josa
+from pyjosa import attach_josa, get_josa
 
 get_josa("철수", "은")  # "는"
-attach("닭", "를")  # "닭을"
-attach("산", "로")  # "산으로"
-attach("물", "으로")  # "물로"
-attach("서울", "(으)로부터")  # "서울로부터"
-attach("길동", "(아)야")  # "길동아"
-attach("길동", "(이)야")  # "길동이야"
-attach("세환", "가")  # "세환이"
-attach("세환", "이가")  # "세환이가"
+attach_josa("닭", "를")  # "닭을"
+attach_josa("산", "로")  # "산으로"
+attach_josa("물", "으로")  # "물로"
+attach_josa("서울", "로부터")  # "서울로부터"
+attach_josa("길동", "아")  # "길동아"
+attach_josa("길동", "이야")  # "길동이야"
+attach_josa("세환", "가")  # "세환이"
+attach_josa("세환", "이가")  # "세환이가"
+attach_josa("책", "예요")  # "책이에요"
+attach_josa("사과", "예요")  # "사과예요"
 ```
 
-`get_josa()`는 조사만 반환하고 `attach()`는 원래 문자열 끝에 조사를 붙입니다. 마지막 음절이 모음이나 ㄹ 받침으로 끝나면 `으로/로` 중 `로`를 고릅니다.
+`get_josa()`는 조사만 반환하고 `attach_josa()`는 원래 문자열 끝에 조사를 붙입니다. `attach()`는 `attach_josa()`의 별칭입니다. 마지막 음절이 모음이나 ㄹ 받침으로 끝나면 `으로/로` 중 `로`를 고릅니다.
 
-입력은 한글 음절로 끝나는 문자열이어야 합니다. 유니코드에서 초성·중성·종성이 분리된 음절도 인식하며, `attach()`의 결과에는 입력 문자열이 그대로 들어갑니다. 빈 문자열이나 끝에 공백, 숫자, 문장부호가 붙은 문자열에는 `NotHangulException`이 발생합니다. 지원하지 않는 조사 키에는 `JosaTypeException`, 문자열 이외의 인자에는 `TypeError`가 발생합니다.
+영문이나 숫자로 끝나는 표기는 `reading=`으로 읽기를 지정할 수 있습니다. 두 함수 모두 읽기의 끝 음절로 조사를 고릅니다.
+
+```python
+attach_josa("API", "은", reading="에이피아이")  # "API는"
+get_josa("3", "은", reading="삼")  # "은"
+```
+
+표시 문자열은 비어 있지 않아야 합니다. 조사를 고를 때는 한글 음절로 끝나는 문자열을 사용하며, 초성·중성·종성이 분리된 음절도 인식합니다. 예를 들어 `attach_josa("나", "가")`는 원문에 조사를 붙인 `"나가"`를 반환합니다. 대명사의 주격형 `"내가"`를 쓰려면 해당 형태를 문장에 직접 넣으세요. [읽기와 입력 규칙](https://kimsehwan96.github.io/pyjosa/2_예제/)
 
 `"(으)로부터"`처럼 조사 쌍을 명시하거나 `"으로부터"` 같은 별칭을 쓸 수 있습니다. `"야"`는 호격 `"(아)야"`를 가리키며, 서술형은 `"(이)야"`나 `"이야"`로 지정합니다. 지원하는 키는 `pyjosa.SUPPORTED_JOSA`에서도 확인할 수 있습니다. [지원되는 조사 목록](https://kimsehwan96.github.io/pyjosa/3_%EC%A7%80%EC%9B%90%EB%90%98%EB%8A%94_%EC%A1%B0%EC%82%AC/)
 
@@ -42,7 +51,7 @@ attach("세환", "이가")  # "세환이가"
 | v1 | v2 |
 | --- | --- |
 | `Josa.get_josa(word, key)` | `get_josa(word, key)` |
-| `Josa.get_full_string(word, key)` | `attach(word, key)` |
+| `Josa.get_full_string(word, key)` | `attach_josa(word, key)` |
 | `Jongsung.has_jongsung(word)` | `has_jongsung(word)` |
 | `Jongsung.is_hangle(word)` | `is_hangul(word)` |
 | `pyjosa.exceptions.NotHangleException` | `pyjosa.NotHangulException` |
